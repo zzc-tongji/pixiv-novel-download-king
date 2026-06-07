@@ -2034,7 +2034,7 @@ getSeriesNumberedChapterTitle(entry) {
     const seriesOrder = Number(entry.seriesOrder);
 
     if (seriesId && Number.isFinite(seriesOrder) && seriesOrder > 0) {
-        return `#${seriesOrder} ${chapterTitle}`;
+        return `#${seriesOrder.toString().padStart(3, "0")} ${chapterTitle}`;
     }
 
     return chapterTitle;
@@ -2280,7 +2280,22 @@ async downloadZipped() {
             const infoText = this.buildInfoTextForEntries(entries);
 
             if (infoText) {
-                folder.file(this.getInfoFilename(usedFiles), infoText);
+                let infoFilename;
+                // 判断是否为系列小说 (seriesId 存在)
+                // group.entries[0] 是当前系列/合集里的第一篇作品数据
+                const firstEntry = group.entries[0];
+                if (firstEntry.seriesId) {
+                    // 【系列小说】逻辑：作者.系列名.作品信息.txt
+                    const authorName = safeName(this.userName || "未知作者");
+                    const seriesName = safeName(firstEntry.seriesTitle || "未命名系列");
+                    const baseName = `${authorName}.${seriesName}.作品信息`;
+                    infoFilename = baseName + ".txt";
+                    usedFiles.add(infoFilename);
+                } else {
+                    // 【非系列小说】逻辑：保持原样，使用原本的命名规则 (作品信息.txt)
+                    infoFilename = this.getInfoFilename(usedFiles);
+                }
+                folder.file(infoFilename, infoText);
                 hasFile = true;
             }
         });
